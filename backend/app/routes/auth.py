@@ -21,7 +21,9 @@ def validate_phone(phone):
     try:
         parsed = phonenumbers.parse(phone, 'CN')
         return phonenumbers.is_valid_number(parsed)
-    except:
+    except phonenumbers.NumberParseException:
+        return False
+    except Exception:
         return False
 
 def validate_password(password):
@@ -86,12 +88,17 @@ def register():
     )
     user.set_password(password)
     
-    db.session.add(user)
-    db.session.commit()
-    
-    profile = UserProfile(user_id=user.id)
-    db.session.add(profile)
-    db.session.commit()
+    try:
+        db.session.add(user)
+        db.session.flush()
+        
+        profile = UserProfile(user_id=user.id)
+        db.session.add(profile)
+        
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Registration failed, please try again'}), 500
     
     access_token = create_access_token(identity=user.id)
     refresh_token = create_refresh_token(identity=user.id)

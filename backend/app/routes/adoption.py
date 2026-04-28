@@ -78,37 +78,44 @@ def submit_application():
         status='pending'
     )
     
-    db.session.add(application)
-    db.session.flush()
+    try:
+        db.session.add(application)
+        db.session.flush()
+        
+        status_record = ApplicationStatus(
+            application_id=application.id,
+            status='pending',
+            comment='Application submitted successfully'
+        )
+        db.session.add(status_record)
+        
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Failed to submit application, please try again'}), 500
     
-    status_record = ApplicationStatus(
-        application_id=application.id,
-        status='pending',
-        comment='Application submitted successfully'
-    )
-    db.session.add(status_record)
-    
-    db.session.commit()
-    
-    create_notification(
-        user_id=user_id,
-        title='领养申请已提交',
-        content=f'您对宠物 "{pet.name}" 的领养申请已成功提交，等待审核中。',
-        notification_type='adoption',
-        related_type='application',
-        related_id=application.id
-    )
-    
-    admins = User.query.filter_by(is_admin=True).all()
-    for admin in admins:
+    try:
         create_notification(
-            user_id=admin.id,
-            title='新的领养申请',
-            f'用户 "{user.username}" 提交了对宠物 "{pet.name}" 的领养申请，请及时审核。',
+            user_id=user_id,
+            title='领养申请已提交',
+            content=f'您对宠物 "{pet.name}" 的领养申请已成功提交，等待审核中。',
             notification_type='adoption',
             related_type='application',
             related_id=application.id
         )
+        
+        admins = User.query.filter_by(is_admin=True).all()
+        for admin in admins:
+            create_notification(
+                user_id=admin.id,
+                title='新的领养申请',
+                content=f'用户 "{user.username}" 提交了对宠物 "{pet.name}" 的领养申请，请及时审核。',
+                notification_type='adoption',
+                related_type='application',
+                related_id=application.id
+            )
+    except Exception as e:
+        print(f'Warning: Failed to create notification: {str(e)}')
     
     return jsonify({
         'message': 'Application submitted successfully',

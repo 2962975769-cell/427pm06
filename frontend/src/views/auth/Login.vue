@@ -114,22 +114,25 @@ const loginRules = {
 
 const handleLogin = async () => {
   if (!loginFormRef.value) {
-    await loginFormRef.value.validate(async (valid) => {
-      if (valid) {
-        loading.value = true
-        try {
-          await userStore.login(loginForm.identifier, loginForm.password)
-          
-          const redirect = route.query.redirect || '/'
-          router.push(redirect)
-        } catch (error) {
-          console.error('Login failed:', error)
-        } finally {
-          loading.value = false
-        }
-      }
-    })
+    console.error('Login form ref is not available')
+    return
   }
+  
+  await loginFormRef.value.validate(async (valid) => {
+    if (valid) {
+      loading.value = true
+      try {
+        await userStore.login(loginForm.identifier, loginForm.password)
+        
+        const redirect = route.query.redirect || '/'
+        router.push(redirect)
+      } catch (error) {
+        console.error('Login failed:', error)
+      } finally {
+        loading.value = false
+      }
+    }
+  })
 }
 
 const handleThirdPartyLogin = (provider) => {

@@ -309,6 +309,11 @@ const getWorkScheduleText = (value) => {
 }
 
 const nextStep = async () => {
+  if (!formRef.value) {
+    console.error('Form ref is not available')
+    return
+  }
+
   let valid = true
   
   if (currentStep.value === 0) {
